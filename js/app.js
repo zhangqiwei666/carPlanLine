@@ -334,13 +334,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const confirmDur = document.getElementById('confirmDuration');
     const confirmMid = document.querySelector('.od-col-mid .od-arrow-line');
 
-    if (confirmStart) confirmStart.textContent = window.routeEngine.startName || '广州黄埔港物流中心';
-    if (confirmEnd) confirmEnd.textContent = window.routeEngine.endName || '东莞清溪智能产业园';
+    if (confirmStart) confirmStart.textContent = window.routeEngine.startName || '漯河双汇大厦';
+    if (confirmEnd) confirmEnd.textContent = window.routeEngine.endName || '唐山双汇食品有限责任公司';
     if (confirmDist) confirmDist.textContent = `${(window.routeEngine.totalDistanceMeters / 1000).toFixed(1)} km`;
     if (confirmDur) confirmDur.textContent = `${Math.round(window.routeEngine.durationSeconds / 60) || 102}`;
     if (confirmMid) {
+      const vNames = (window.routeEngine.viaNames || []).filter(Boolean);
       const vCount = (window.routeEngine.viaPoints && window.routeEngine.viaPoints.length) || 0;
-      confirmMid.textContent = vCount > 0 ? `➔ 经${vCount}个途经点 ➔` : '➔';
+      if (vCount > 0) {
+        const labelStr = vNames.length > 0 ? vNames.join(' · ') : `${vCount}个途经点`;
+        confirmMid.textContent = `➔ 途经: ${labelStr} ➔`;
+      } else {
+        confirmMid.textContent = `➔ ${window.routeEngine.highway || '全程直达'} ➔`;
+      }
+    }
+    const hintEl = document.querySelector('.od-col-mid .od-change-hint');
+    if (hintEl) {
+      const vCount = (window.routeEngine.viaPoints && window.routeEngine.viaPoints.length) || 0;
+      hintEl.textContent = vCount > 0 ? `查看/编辑 ${vCount} 个途经点 ❯` : '添加途经点 / 换路线 ❯';
     }
   }
 
@@ -1897,13 +1908,120 @@ document.addEventListener('DOMContentLoaded', () => {
   const contentPresetRoutes = document.getElementById('contentPresetRoutes');
   const contentCustomRoute = document.getElementById('contentCustomRoute');
 
-  function openRouteSwitchModal() {
-    if (routeSwitchModal) routeSwitchModal.style.display = 'flex';
-    // 更新手机定位点文本
-    const gpsTxt = document.getElementById('modalGpsStartText');
-    if (gpsTxt && lastRealCoord) {
-      gpsTxt.textContent = `手机当前定位点 (${lastRealCoord[0].toFixed(3)}, ${lastRealCoord[1].toFixed(3)})`;
+  function renderDynamicWaypointsAndRoadsModalList() {
+    const listEl = document.getElementById('dynamicRouteWaypointsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const sName = window.routeEngine.startName || document.getElementById('startPointInput')?.value || '起运地';
+    const eName = window.routeEngine.endName || document.getElementById('endPointInput')?.value || '目的地';
+    const line = window.routeEngine.highDenseLine || [];
+    const startCoord = line[0];
+    const endCoord = line[line.length - 1];
+    const viaCoords = window.routeEngine.viaPoints || [];
+    const viaNames = window.routeEngine.viaNames || [];
+    const roadBadges = window.routeEngine.majorRoadBadges || [];
+
+    const items = [];
+    if (startCoord) {
+      items.push({
+        badge: '起运地',
+        badgeCls: 'default',
+        title: sName,
+        sub: `坐标: ${startCoord[0].toFixed(5)}, ${startCoord[1].toFixed(5)}`,
+        meta: '出发集疏运起点',
+        coord: startCoord,
+        zoom: 15
+      });
     }
+
+    viaCoords.forEach((coord, i) => {
+      const vName = viaNames[i] || `途经点 ${i + 1}`;
+      items.push({
+        badge: `必经途经点 ${i + 1}`,
+        badgeCls: 'live',
+        title: vName,
+        sub: `坐标: ${coord[0].toFixed(5)}, ${coord[1].toFixed(5)}`,
+        meta: '高德货车规划必经节点',
+        coord: coord,
+        zoom: 14.5
+      });
+    });
+
+    roadBadges.forEach((rb) => {
+      items.push({
+        badge: rb.isHighway ? '途经高速' : '途经干线',
+        badgeCls: rb.isHighway ? 'airport' : 'port',
+        title: rb.name,
+        sub: `本段行驶约 ${rb.distanceKm} 公里`,
+        meta: '点击可在地图上放大查看该段具体道路走向',
+        coord: rb.coord,
+        zoom: 13.8
+      });
+    });
+
+    if (endCoord) {
+      items.push({
+        badge: '目的地',
+        badgeCls: 'bay',
+        title: eName,
+        sub: `坐标: ${endCoord[0].toFixed(5)}, ${endCoord[1].toFixed(5)}`,
+        meta: `全程约 ${((window.routeEngine.totalDistanceMeters || 0) / 1000).toFixed(1)} 公里`,
+        coord: endCoord,
+        zoom: 15
+      });
+    }
+
+    items.forEach((it) => {
+      const card = document.createElement('div');
+      card.className = 'preset-route-item';
+      card.innerHTML = `
+        <div class="preset-badge-row">
+          <span class="preset-tag ${it.badgeCls}">${it.badge}</span>
+          <span class="preset-highway">${it.sub}</span>
+        </div>
+        <div class="preset-main">
+          <div class="preset-od">
+            <strong class="p-start">${it.title}</strong>
+          </div>
+          <div class="preset-meta">
+            <span>📍 ${it.meta}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-apply-preset">🔍 地图放大查看</button>
+      `;
+      card.addEventListener('click', () => {
+        closeRouteSwitchModal();
+        if (it.coord) {
+          autoFollow = false;
+          map.setPitch(36);
+          map.setZoomAndCenter(it.zoom || 14, it.coord);
+          showToast(`🔍 已放大定位至【${it.badge}：${it.title}】`, 'success', 2800);
+        }
+      });
+      listEl.appendChild(card);
+    });
+  }
+
+  function openRouteSwitchModal() {
+    const mainS = document.getElementById('startPointInput');
+    const mainE = document.getElementById('endPointInput');
+    const modS = document.getElementById('modalStartInput');
+    const modE = document.getElementById('modalEndInput');
+    if (mainS && modS) modS.value = mainS.value;
+    if (mainE && modE) modE.value = mainE.value;
+
+    renderViaPointsUI();
+    renderDynamicWaypointsAndRoadsModalList();
+
+    // 默认打开 Tab 1: 起终点与途经点设置
+    if (tabCustomRoute && tabPresetRoutes) {
+      tabCustomRoute.classList.add('active');
+      tabPresetRoutes.classList.remove('active');
+      if (contentCustomRoute) contentCustomRoute.style.display = 'block';
+      if (contentPresetRoutes) contentPresetRoutes.style.display = 'none';
+    }
+    if (routeSwitchModal) routeSwitchModal.style.display = 'flex';
   }
 
   function closeRouteSwitchModal() {

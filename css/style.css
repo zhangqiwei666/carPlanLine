@@ -4010,6 +4010,87 @@ body.mode-driver .nav-compass-btn {
   transform: translateY(-1px);
 }
 
+/* 大屏模式下底部路线确认卡片黄金宽度居中与排版优化 */
+.driver-route-confirm-card {
+  max-width: 780px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 16px 20px;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 14, 28, 0.97) 100%);
+}
+
+.driver-route-confirm-card .confirm-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+
+.driver-route-confirm-card .corridor-badge {
+  margin-left: auto;
+}
+
+.driver-route-confirm-card .confirm-od-group {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.driver-route-confirm-card .confirm-od-group .od-col:last-child {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.driver-route-confirm-card .confirm-od-group .od-col:last-child .od-texts {
+  align-items: flex-end;
+}
+
+.driver-route-confirm-card .od-col-mid {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 5px 14px;
+  min-width: 150px;
+}
+
+/* 弹窗暗黑科技感细滚动条优化 (消除原生白色粗滚动条) */
+.route-modal-body,
+.detail-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) rgba(15, 23, 42, 0.4);
+}
+
+.route-modal-body::-webkit-scrollbar,
+.detail-scroll-area::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.route-modal-body::-webkit-scrollbar-track,
+.detail-scroll-area::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.35);
+  border-radius: 999px;
+}
+
+.route-modal-body::-webkit-scrollbar-thumb,
+.detail-scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.38);
+  border-radius: 999px;
+}
+
+.route-modal-body::-webkit-scrollbar-thumb:hover,
+.detail-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+}
+
+
 
 
 
